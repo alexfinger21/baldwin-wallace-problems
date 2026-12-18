@@ -3,11 +3,18 @@
 using ll=long long;
 using namespace std;
 
+vector<vector<int>> c;
+
 vector<int> sort_string_cyclic_shifts(string s) {
     int n = s.size();
+    int log_of_n = 0;
+
+    while ((1 << log_of_n) < n) {
+        ++log_of_n;
+    }
 
     vector<int> p(n);
-    vector<int> c(n);
+    c = vector<vector<int>>(log_of_n + 1, vector<int>(n));
 
     vector<int> cnt(256);
 
@@ -26,31 +33,31 @@ vector<int> sort_string_cyclic_shifts(string s) {
     }
 
     int rank = 0;
-    c[p[0]] = rank;
+    c[0][p[0]] = rank;
 
     for (int i = 1; i<n; ++i) {
         if (s[p[i]] != s[p[i-1]]) {
             ++rank;
         }
 
-        c[p[i]] = rank;
+        c[0][p[i]] = rank;
     }
 
     // sort by cyclic shifts
 
-    vector<int> right_p(n), new_c(n);
+    vector<int> left_p(n), new_c(n);
 
     for (int h = 0; (1 << h) < n; ++h) {
 
         for (int i = 0; i<n; ++i) {
-            right_p[i] = (p[i] - (1 << h) + n) % n;
+            left_p[i] = (p[i] - (1 << h) + n) % n;
             // cout << right_p[i] << endl;
         }
 
         fill(cnt.begin(), cnt.begin() + rank + 1, 0);
 
         for (int i = 0; i<n; ++i) {
-            ++cnt[c[p[i]]];
+            ++cnt[c[h][p[i]]];
         }
 
         for (int i = 1; i<=rank; ++i) {
@@ -58,34 +65,48 @@ vector<int> sort_string_cyclic_shifts(string s) {
         }
 
         for (int i = n-1; i>=0; --i) {
-            p[--cnt[c[right_p[i]]]] = right_p[i];
+            p[--cnt[c[h][left_p[i]]]] = left_p[i];
         }
 
         rank = 0;
-        new_c[p[0]] = rank;
-
 
         for (int i = 1; i<n; ++i) {
-            int c0 = c[p[i - 1]], c0_second = c[(p[i - 1] + (1 << h)) % n];
-            int c1 = c[p[i]], c1_second = c[(p[i] + (1 << h)) % n];
+            int c0 = c[h][p[i - 1]], c0_second = c[h][(p[i - 1] + (1 << h)) % n];
+            int c1 = c[h][p[i]], c1_second = c[h][(p[i] + (1 << h)) % n];
 
             if (c0 != c1 || c0_second != c1_second) {
                 ++rank;
             }
 
-            new_c[p[i]] = rank;
+            c[h+1][p[i]] = rank;
 
         }
-
-        swap(new_c, c);
     }
 
     return p;
 }
 
+short compare_substrings(int i, int j, int l) {
+    if (!c.size()) {
+        return 0;
+    }
+
+    int log_of_l = 0;
+
+    while ((1 << log_of_l) <= l) {
+        ++log_of_l;
+    }
+
+    --log_of_l;
+
+
+    pair<int, int> p1 = {c[log_of_l][i], c[log_of_l][i + l - (1 << log_of_l)]};
+    pair<int, int> p2 = {c[log_of_l][j], c[log_of_l][j + l - (1 << log_of_l)]};
+
+    return p1 == p2 ? 0 : p1 > p2 ? 1 : -1;
+}
+
 int32_t main() {
-    ios_base::sync_with_stdio(false);
-    cin.tie(NULL);
     int t;
     cin >> t;
 
@@ -103,6 +124,19 @@ int32_t main() {
         }
 
         cout << endl;
+
+        int l, i, j;
+
+        cout << "string len: ";
+        cin >> l;
+        
+        cout << "string 1 start: ";
+        cin >> i;
+
+        cout << "string 2 start: ";
+        cin >> j;
+
+        cout << compare_substrings(i, j, l);
     }
 
     return 0;
